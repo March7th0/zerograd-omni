@@ -4,8 +4,9 @@
 
 受 Vals AI 的 **Loch Ericht** 实验启发：在一个严格冻结、前向/解码路径零业务逻辑、无位置编码、无归一化的纯 NumPy Decoder-Only Transformer 引擎（`engine.py`，`forward()`/`generate()` 仅含标准因果注意力与 2 层 ReLU MLP 数学运算，另含协议常量与评估辅助函数）上，通过解析几何与精确数字电路手工构造权重，同时将 **原生视觉识别、多轮工具调用、16–32 位精确加减法、Zorvantis 上下文感应记忆与 KV 检索、Dyck-2 / 布尔逻辑、结构化字节级语言模型** 6 大能力编译进**同一个**稀疏 `OmniWeights` 权重包。
 
-- **在线报告（离线零 CDN 中英双语）**：[`benchmark/results/report.html`](benchmark/results/report.html)
-- **完整核验数据**：[`benchmark/results/full_results.json`](benchmark/results/full_results.json)
+- **🌐 在线交互报告（GitHub Pages）**：[https://march7th0.github.io/zerograd-omni/](https://march7th0.github.io/zerograd-omni/)（中英双语、零外部 CDN，直接网页查看）
+- **离线本地报告**：[`benchmark/results/report.html`](benchmark/results/report.html)（克隆后用浏览器双击打开；GitHub 网页直接点开仅显示 HTML 源码）
+- **机器核验原始数据（供脚本复核）**：[`benchmark/results/full_results.json`](benchmark/results/full_results.json)（供 `verify_results.py` 机械核验；含 `head_widths: [1, ...]` 窄头宽度与 `12×12` 像素灰度数组，已压缩排版）
 - **CI 状态**：强制校验零 ML 框架依赖（禁 `torch`/`tensorflow`/`jax`/`sklearn`/`scipy`）、`ruff`、`pytest -q -W error`、反训练 AST 审计门、`benchmark/results/report.html` 与 `benchmark/verify_results.py`（含 Team A/B 实时重建哈希与参数核验 + 96 局试验逐条校验；Python 3.11 / 3.13）
 
 ---
