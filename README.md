@@ -4,10 +4,11 @@
 
 受 Vals AI 的 **Loch Ericht** 实验启发：在一个严格冻结、前向/解码路径零业务逻辑、无位置编码、无归一化的纯 NumPy Decoder-Only Transformer 引擎（`engine.py`，`forward()`/`generate()` 仅含标准因果注意力与 2 层 ReLU MLP 数学运算，另含协议常量与评估辅助函数）上，通过解析几何与精确数字电路手工构造权重，同时将 **原生视觉识别、多轮工具调用、16–32 位精确加减法、Zorvantis 上下文感应记忆与 KV 检索、Dyck-2 / 布尔逻辑、结构化字节级语言模型** 6 大能力编译进**同一个**稀疏 `OmniWeights` 权重包。
 
+- **🧪 浏览器实时交互试验场（Playground）**：[https://march7th0.github.io/zerograd-omni/playground.html](https://march7th0.github.io/zerograd-omni/playground.html)（纯前端零 CDN，直接加载真实 `44,631` 非零权重；支持 12×12 手绘识别、工具调用沙盒与 Byte-LM Top-8 实时预测）
 - **🌐 在线交互报告（GitHub Pages）**：[https://march7th0.github.io/zerograd-omni/](https://march7th0.github.io/zerograd-omni/)（中英双语、零外部 CDN，直接网页查看）
 - **离线本地报告**：[`benchmark/results/report.html`](benchmark/results/report.html)（克隆后用浏览器双击打开；GitHub 网页直接点开仅显示 HTML 源码）
 - **机器核验原始数据（供脚本复核）**：[`benchmark/results/full_results.json`](benchmark/results/full_results.json)（供 `verify_results.py` 机械核验；含 `head_widths: [1, ...]` 窄头宽度与 `12×12` 像素灰度数组，已压缩排版）
-- **CI 状态**：强制校验零 ML 框架依赖（禁 `torch`/`tensorflow`/`jax`/`sklearn`/`scipy`）、`ruff`、`pytest -q -W error`、反训练 AST 审计门、`benchmark/results/report.html` 与 `benchmark/verify_results.py`（含 Team A/B 实时重建哈希与参数核验 + 96 局试验逐条校验；Python 3.11 / 3.13）
+- **CI 状态**：强制校验零 ML 框架依赖（禁 `torch`/`tensorflow`/`jax`/`sklearn`/`scipy`）、`ruff`、`pytest -q -W error`（含 Node.js 22 下的 JS↔Python 逐 Token 精确对齐测试 `tests/test_web_playground.py`）、反训练 AST 审计门、`benchmark/results/report.html` 与 `benchmark/verify_results.py`（含 Team A/B 实时重建哈希与参数核验 + 96 局试验逐条校验 + v0.2 进化群体核验；Python 3.11 / 3.13）
 
 ---
 
@@ -175,6 +176,22 @@ BOOL:(1&0)|1=  ->  1
 2. **`M4-max` 电路最精简但易丢代码围栏**：`M4-max` 通过电路平均仅 **`1,820.1`** 非零权重（约 `M4-low` `5,383.0` 的 **`33.8%`**，略高于 1/3），但 5 次审计拦截中有 **4 次是未输出 ```python 代码块**（`bracket_balance`、`prev_token_copy`、`zorvantis_induction` ×2），另 **1 次是局部变量误命名为 `'inv'`**（`vision_edge_cls`）触发了反求逆符号黑名单。
 3. **AST 反训练门真实抓获捷径调用**：`minimax-m3.1-flash__vision_edge_cls__compiler_dsl__r1` 在视觉任务中尝试调用 `.solve`（`candidate.py:48: forbidden attribute '.solve'`），被静态审计门当场拦截；另有 1 次未输出代码围栏（`zorvantis_induction`）。
 4. **`direct_handwritten` 结构更紧凑**：通过率略低于 `compiler_dsl`（`47.9%` vs `52.1%`），平均得分基本持平（`57.8%` vs `57.4%`），但平均非零权重 **`1,878.2`** 仅为 `compiler_dsl`（`5,317.0`）的 **`35.3%`**（精简 **`2.83×`**）。
+
+---
+
+## 三点五、v0.2 新增：8 代零梯度进化群体（128 局并发）
+
+在严格零梯度、零反向传播、零 PyTorch 的 AST 反训练审计门下，运行 **2 赛道 × 8 代 × 8 并发**（`64 × M4-max + 64 × M4-high`；实完成 `127 / 128` 局，`byte_lm_evo` `g1 w0` 记录 1 次 480s 超时，`vision_ood_evo` `64 / 64` 全完成）：
+
+| 赛道 | Gen 0 种子（dev / test） | Gen 8 最佳（dev / held-out test） | 提升幅度 | 最佳非零权重 / 总参数 | 最佳源码 |
+| --- | --- | --- | --- | ---: | --- |
+| **`byte_lm_evo`**（bpb ↓） | `7.429` / `7.408` | **`4.168`** / **`3.767`** | **`-3.261` / `-3.641 bpb`** | `300,801` / `4,961,417` | [`best_byte_lm_evo.py`](benchmark/results/evolution/best_byte_lm_evo.py) |
+| **`vision_ood_evo`**（acc ↑） | `73.3%` / `4.4%` | **`88.9%`** / **`22.2%`** | **`+15.6 pp` / `5.0×`** | `15,459` / `3,867,490` | [`best_vision_ood_evo.py`](benchmark/results/evolution/best_vision_ood_evo.py) |
+
+- **选择与基线说明**：`generations_requested = 8` 另加 Gen 0 种子基线（`curve` 共 `9` 个点：`g0..g8`）。候选筛选**仅依据 `dev`**，每代 `best_test_at_best_dev` 均为事后记录、从未反馈进 LLM prompt。`byte_lm_evo` 的 `EN`/`PY`/`LOG` 为纯手工经典词频先验（无外部语料读取）；`vision_ood_evo`（`n = 45` dev / `45` 严格互斥 OOD test）的 `PROTO` 继承自 Gen 0 的 dev 原型均值。
+- **候选账本**：`byte_lm_evo` 完成 `63/64` 次 LLM 调用（`g1 w0` 超时 1 次已脱敏记录），有效候选 `53`（审计拦截 `2`）；`vision_ood_evo` 完成 `64/64` 次调用，有效候选 `49`（审计拦截 `3`）。两种最佳源码均通过 `audit_weight_builder_files` 静态审计。
+- **`vision_ood_evo` 诚实披露**：虽然 held-out OOD 准确率从 `4.4%` 提升 5 倍至 `22.2%`，但 `dev` 与未见字体 OOD 之间仍有显著差距（`88.9%` vs `22.2%`），且 `best_vision_ood_evo.py` 内嵌 6 位小数 `PROTO` 原型常量，表明零梯度手写视觉特征在强分布偏移下依然存在明显泛化瓶颈。
+- **原始数据**：[`benchmark/results/evolution_results.json`](benchmark/results/evolution_results.json)（已纳入 `verify_results.py --evolution` 与 CI 自动校验）。
 
 ---
 

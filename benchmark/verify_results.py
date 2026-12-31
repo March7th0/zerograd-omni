@@ -79,6 +79,7 @@ def main() -> int:
     )
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--strict-platform-sha", action="store_true")
+    parser.add_argument("--evolution", type=Path, default=None)
     args = parser.parse_args()
 
     if not args.results.is_file():
@@ -245,6 +246,69 @@ def main() -> int:
     if rec != llm.get("summary"):
         print("ERROR: summary mismatch", file=sys.stderr)
         return 1
+
+    if args.evolution is not None:
+        import re
+
+        if not args.evolution.is_file():
+            print(f"ERROR: missing evolution file {args.evolution}", file=sys.stderr)
+            return 1
+        evo_text = args.evolution.read_text(encoding="utf-8")
+        evo = json.loads(evo_text)
+        leak_re = re.compile(
+            r"(?<![A-Za-z0-9_])[A-Za-z]:(?:\\\\|\\|/)|\\Users\\[^\\]+|/Users/[^/]+|/home/[^/]+|AppData",
+            re.IGNORECASE,
+        )
+        if leak_re.search(evo_text) or leak_re.search(args.results.read_text(encoding="utf-8")):
+            print("ERROR: local path leak detected in results JSON", file=sys.stderr)
+            return 1
+        tracks = evo.get("tracks") or {}
+        for tname in ("byte_lm_evo", "vision_ood_evo"):
+            t = tracks.get(tname) or {}
+            best = t.get("best") or {}
+            if not best or int(best.get("total_params", 0)) > MAX_PARAMS:
+                print(f"ERROR: evolution.{tname}.best missing or over budget", file=sys.stderr)
+                return 1
+            src_rel = str(best.get("best_source") or "")
+            src_path = args.evolution.parent / src_rel
+            if src_path.is_file():
+                baud = audit_weight_builder_files([src_path])
+                if not baud.ok:
+                    print(f"ERROR: {src_rel} failed audit: {baud.reasons}", file=sys.stderr)
+                    return 1
+            else:
+                print(f"ERROR: missing winning evolution source {src_path}", file=sys.stderr)
+                return 1
+            curve = list(t.get("curve") or [])
+            if not curve:
+                print(f"ERROR: evolution.{tname}.curve empty", file=sys.stderr)
+                return 1
+            summ = (evo.get("summary") or {}).get(tname) or {}
+            if abs(float(summ.get("best_dev", -999)) - float(best.get("dev_metric", 999))) > 1e-6:
+                print(f"ERROR: evolution.{tname} summary.best_dev mismatch", file=sys.stderr)
+                return 1
+            if abs(float(summ.get("best_test", -999)) - float(best.get("test_metric", 999))) > 1e-6:
+                print(f"ERROR: evolution.{tname} summary.best_test mismatch", file=sys.stderr)
+                return 1
+            if int(summ.get("best_nonzero_params", -1)) != int(best.get("nonzero_params", -2)):
+                print(f"ERROR: evolution.{tname} summary.best_nonzero_params mismatch", file=sys.stderr)
+                return 1
+            if int(summ.get("errors", -1)) != len(t.get("errors") or []):
+                print(f"ERROR: evolution.{tname} summary.errors mismatch", file=sys.stderr)
+                return 1
+            last_c = curve[-1]
+            if (
+                int(best.get("generation", -1)) == int(last_c.get("generation", -2))
+                and int(last_c.get("best_nonzero_params", -1)) != int(best.get("nonzero_params", -2))
+            ):
+                print(f"ERROR: evolution.{tname} curve[-1].best_nonzero_params mismatch", file=sys.stderr)
+                return 1
+        print(
+            f"VERIFY_EVOLUTION_OK tracks={sorted(tracks.keys())} "
+            f"byte_lm_test={tracks['byte_lm_evo']['best']['test_metric']} "
+            f"vision_ood_test={tracks['vision_ood_evo']['best']['test_metric']}",
+            flush=True,
+        )
 
     print(
         f"VERIFY_RESULTS_OK trials={len(trials)} tokens={rec['total_tokens']} "

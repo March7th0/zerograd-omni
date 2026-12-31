@@ -22,6 +22,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Install dependencies (strictly zero ML frameworks)
         run: |
           python -m pip install --upgrade pip
@@ -34,6 +37,9 @@ jobs:
       - name: Verify published benchmark results & HTML report
         run: |
           test -f benchmark/results/full_results.json
+          test -f benchmark/results/evolution_results.json
           test -f benchmark/results/report.html
+          test -f docs/playground.html
           OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-            python benchmark/verify_results.py --results benchmark/results/full_results.json
+            python benchmark/verify_results.py --results benchmark/results/full_results.json \
+              --evolution benchmark/results/evolution_results.json

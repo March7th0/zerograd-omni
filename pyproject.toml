@@ -35,6 +35,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/zerograd_omni/report.py" = ["E501"]
+"benchmark/results/**" = ["E501", "I001"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

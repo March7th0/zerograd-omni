@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-31T21:21:58Z",
+  "max_params": 5000000,
+  "tracks": {
+    "byte_lm_evo": {
+      "track": "byte_lm_evo",
+      "generated_at": "2026-12-31T20:30:21Z",
+      "dry_run": false,
+      "generations_requested": 8,
+      "workers": 8,
+      "llm_concurrency": 6,
+      "llm_timeout_s": 480,
+      "elapsed_s": 4297.278,
+      "errors": [
+        "byte_lm_evo g1 w0: timeout (exit=6)"
+      ],
+      "curve": [
+        {
+          "generation": 0,
+          "n_candidates": 1,
+          "n_valid": 1,
+          "gen_tokens": 0,
+          "audit_rejections": 0,
+          "best_dev": 7.429005,
+          "best_test_at_best_dev": 7.408009,
+          "mean_valid_dev": 7.429005,
+          "best_nonzero_params": 1091,
+          "best_worker_id": 0,
+          "min_valid_nonzero_params": 1091
+        },
+        {
+          "generation": 1,
+          "n_candidates": 7,
+          "n_valid": 4,
+          "gen_tokens": 341354,
+          "audit_rejections": 0,
+          "best_dev": 6.731097,
+          "best_test_at_best_dev": 6.285778,
+          "mean_valid_dev": 12.678895,
+          "best_nonzero_params": 4784,
+          "min_valid_nonzero_params": 4784,
+          "best_worker_id": 1
+        },
+        {
+          "generation": 2,
+          "n_candidates": 8,
+          "n_valid": 7,
+          "gen_tokens": 329315,
+          "audit_rejections": 0,
+          "best_dev": 5.261589,
+          "best_test_at_best_dev": 4.532207,
+          "mean_valid_dev": 11.695895,
+          "best_nonzero_params": 10424,
+          "min_valid_nonzero_params": 4992,
+          "best_worker_id": 1
+        },
+        {
+          "generation": 3,
+          "n_candidates": 8,
+          "n_valid": 5,
+          "gen_tokens": 277871,
+          "audit_rejections": 1,
+          "best_dev": 4.568497,
+          "best_test_at_best_dev": 4.098843,
+          "mean_valid_dev": 5.226477,
+          "best_nonzero_params": 403832,
+          "min_valid_nonzero_params": 10376,
+          "best_worker_id": 4
+        },
+        {
+          "generation": 4,
+          "n_candidates": 8,
+          "n_valid": 7,
+          "gen_tokens": 308064,
+          "audit_rejections": 0,
+          "best_dev": 4.551993,
+          "best_test_at_best_dev": 4.078267,
+          "mean_valid_dev": 4.787354,
+          "best_nonzero_params": 404088,
+          "min_valid_nonzero_params": 337800,
+          "best_worker_id": 4
+        },
+        {
+          "generation": 5,
+          "n_candidates": 8,
+          "n_valid": 8,
+          "gen_tokens": 258748,
+          "audit_rejections": 0,
+          "best_dev": 4.49631,
+          "best_test_at_best_dev": 4.037141,
+          "mean_valid_dev": 4.588491,
+          "best_nonzero_params": 338780,
+          "min_valid_nonzero_params": 338284,
+          "best_worker_id": 0
+        },
+        {
+          "generation": 6,
+          "n_candidates": 8,
+          "n_valid": 8,
+          "gen_tokens": 281196,
+          "audit_rejections": 0,
+          "best_dev": 4.424237,
+          "best_test_at_best_dev": 4.006654,
+          "mean_valid_dev": 27.540064,
+          "best_nonzero_params": 338717,
+          "min_valid_nonzero_params": 338717,
+          "best_worker_id": 2
+        },
+        {
+          "generation": 7,
+          "n_candidates": 8,
+          "n_valid": 6,
+          "gen_tokens": 245703,
+          "audit_rejections": 1,
+          "best_dev": 4.434559,
+          "best_test_at_best_dev": 4.004069,
+          "mean_valid_dev": 4.695699,
+          "best_nonzero_params": 338717,
+          "min_valid_nonzero_params": 206389,
+          "best_worker_id": 7
+        },
+        {
+          "generation": 8,
+          "n_candidates": 8,
+          "n_valid": 8,
+          "gen_tokens": 247244,
+          "audit_rejections": 0,
+          "best_dev": 4.167921,
+          "best_test_at_best_dev": 3.767288,
+          "mean_valid_dev": 4.417383,
+          "best_nonzero_params": 300801,
+          "min_valid_nonzero_params": 257905,
+          "best_worker_id": 0
+        }
+      ],
+      "best": {
+        "generation": 8,
+        "worker_id": 0,
+        "dev_metric": 4.167921,
+        "test_metric": 3.767288,
+        "total_params": 4961417,
+        "nonzero_params": 300801,
+        "best_source": "evolution/best_byte_lm_evo.py"
+      }
+    },
+    "vision_ood_evo": {
+      "track": "vision_ood_evo",
+      "generated_at": "2026-12-31T21:21:58Z",
+      "dry_run": false,
+      "generations_requested": 8,
+      "workers": 8,
+      "llm_concurrency": 6,
+      "llm_timeout_s": 480,
+      "elapsed_s": 3097.07,
+      "errors": [],
+      "curve": [
+        {
+          "generation": 0,
+          "n_candidates": 1,
+          "n_valid": 1,
+          "gen_tokens": 0,
+          "audit_rejections": 0,
+          "best_dev": 0.733333,
+          "best_test_at_best_dev": 0.044444,
+          "mean_valid_dev": 0.733333,
+          "best_nonzero_params": 722,
+          "best_worker_id": 0,
+          "min_valid_nonzero_params": 722
+        },
+        {
+          "generation": 1,
+          "n_candidates": 8,
+          "n_valid": 6,
+          "gen_tokens": 231244,
+          "audit_rejections": 0,
+          "best_dev": 0.8,
+          "best_test_at_best_dev": 0.155556,
+          "mean_valid_dev": 0.585185,
+          "best_nonzero_params": 11912,
+          "min_valid_nonzero_params": 1279,
+          "best_worker_id": 4
+        },
+        {
+          "generation": 2,
+          "n_candidates": 8,
+          "n_valid": 6,
+          "gen_tokens": 261419,
+          "audit_rejections": 0,
+          "best_dev": 0.8,
+          "best_test_at_best_dev": 0.155556,
+          "mean_valid_dev": 0.433333,
+          "best_nonzero_params": 9367,
+          "min_valid_nonzero_params": 9367,
+          "best_worker_id": 5
+        },
+        {
+          "generation": 3,
+          "n_candidates": 8,
+          "n_valid": 6,
+          "gen_tokens": 201533,
+          "audit_rejections": 1,
+          "best_dev": 0.844444,
+          "best_test_at_best_dev": 0.133333,
+          "mean_valid_dev": 0.681481,
+          "best_nonzero_params": 11951,
+          "min_valid_nonzero_params": 9245,
+          "best_worker_id": 0
+        },
+        {
+          "generation": 4,
+          "n_candidates": 8,
+          "n_valid": 7,
+          "gen_tokens": 292890,
+          "audit_rejections": 1,
+          "best_dev": 0.844444,
+          "best_test_at_best_dev": 0.133333,
+          "mean_valid_dev": 0.479365,
+          "best_nonzero_params": 12245,
+          "min_valid_nonzero_params": 10884,
+          "best_worker_id": 3
+        },
+        {
+          "generation": 5,
+          "n_candidates": 8,
+          "n_valid": 6,
+          "gen_tokens": 266445,
+          "audit_rejections": 1,
+          "best_dev": 0.844444,
+          "best_test_at_best_dev": 0.133333,
+          "mean_valid_dev": 0.792593,
+          "best_nonzero_params": 11955,
+          "min_valid_nonzero_params": 11955,
+          "best_worker_id": 6
+        },
+        {
+          "generation": 6,
+          "n_candidates": 8,
+          "n_valid": 6,
+          "gen_tokens": 228663,
+          "audit_rejections": 0,
+          "best_dev": 0.844444,
+          "best_test_at_best_dev": 0.177778,
+          "mean_valid_dev": 0.811111,
+          "best_nonzero_params": 7766,
+          "min_valid_nonzero_params": 7766,
+          "best_worker_id": 5
+        },
+        {
+          "generation": 7,
+          "n_candidates": 8,
+          "n_valid": 5,
+          "gen_tokens": 244759,
+          "audit_rejections": 0,
+          "best_dev": 0.866667,
+          "best_test_at_best_dev": 0.222222,
+          "mean_valid_dev": 0.822222,
+          "best_nonzero_params": 15450,
+          "min_valid_nonzero_params": 7766,
+          "best_worker_id": 7
+        },
+        {
+          "generation": 8,
+          "n_candidates": 8,
+          "n_valid": 7,
+          "gen_tokens": 295968,
+          "audit_rejections": 0,
+          "best_dev": 0.888889,
+          "best_test_at_best_dev": 0.222222,
+          "mean_valid_dev": 0.746032,
+          "best_nonzero_params": 15459,
+          "min_valid_nonzero_params": 11873,
+          "best_worker_id": 6
+        }
+      ],
+      "best": {
+        "generation": 8,
+        "worker_id": 6,
+        "dev_metric": 0.888889,
+        "test_metric": 0.222222,
+        "total_params": 3867490,
+        "nonzero_params": 15459,
+        "best_source": "evolution/best_vision_ood_evo.py"
+      }
+    }
+  },
+  "summary": {
+    "byte_lm_evo": {
+      "generations": 9,
+      "best_dev": 4.167921,
+      "best_test": 3.767288,
+      "best_nonzero_params": 300801,
+      "errors": 1
+    },
+    "vision_ood_evo": {
+      "generations": 9,
+      "best_dev": 0.888889,
+      "best_test": 0.222222,
+      "best_nonzero_params": 15459,
+      "errors": 0
+    }
+  }
+}

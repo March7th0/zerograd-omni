@@ -8,5 +8,7 @@ dist/
 build/
 benchmark/results/raw/
 benchmark/results/tmp/
+benchmark/results/evolution/raw/
+benchmark/results/evolution/tmp/
 *.npz
 *.tmp

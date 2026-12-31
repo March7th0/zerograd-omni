@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZeroGrad-Omni · 浏览器内真实 Transformer 推理 Playground</title>
+<style>
+:root{--bg:#0b0f17;--panel:#121a26;--panel2:#182233;--line:#243247;--fg:#e6edf7;--mut:#8fa3bf;--acc:#4da3ff;--acc2:#7ef0c0;--warn:#ffcc66;--bad:#ff6b6b}
+html[data-theme="light"]{--bg:#f5f7fb;--panel:#ffffff;--panel2:#eef2f9;--line:#d7e0ee;--fg:#101726;--mut:#5a6b85;--acc:#1b6fe0;--acc2:#0f9d76;--warn:#b37400;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--acc)}
+header{padding:22px 20px 8px;max-width:1180px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:0 0 4px}
+.note{background:linear-gradient(90deg,rgba(77,163,255,.16),rgba(126,240,192,.10));border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin:10px 0}
+.mut{color:var(--mut);font-size:13px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+button{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);color:#fff;border-color:transparent;font-weight:600}
+button.on{border-color:var(--acc2);color:var(--acc2)}
+main{max-width:1180px;margin:0 auto;padding:8px 20px 40px;display:grid;gap:18px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.gridA{display:grid;grid-template-columns:300px 1fr;gap:18px}
+@media(max-width:820px){.gridA{grid-template-columns:1fr}}
+canvas#cv{width:300px;height:300px;border:1px solid var(--line);border-radius:10px;image-rendering:pixelated;touch-action:none;background:#000;cursor:crosshair}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.presets button{min-width:44px;padding:5px 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+input[type=text]{flex:1;min-width:220px;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv b{color:var(--mut);font-weight:500}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;white-space:pre-wrap;word-break:break-all;min-height:38px}
+.big{font-size:26px;font-weight:700;color:var(--acc2)}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bar{display:grid;grid-template-columns:76px 1fr 62px;gap:8px;align-items:center;font-size:13px}
+.track{height:12px;background:var(--panel2);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.log{display:grid;gap:6px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:12px;color:var(--mut)}
+#status{font-size:13px;color:var(--warn)}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="toolbar" style="justify-content:space-between">
+    <div><span class="pill">ZeroGrad-Omni</span> <span class="pill" id="pillW">62.6M params · 44,631 non-zero</span></div>
+    <div class="row" style="margin:0">
+      <button id="btnLang">English</button>
+      <button id="btnTheme">☀ / 🌙</button>
+    </div>
+  </div>
+  <h1 data-i18n="title">ZeroGrad-Omni 交互 Playground（浏览器内真实推理）</h1>
+  <div class="note"><b data-i18n="note">这不是聊天大模型，而是浏览器里真正逐层运行的 62.6M（44,631 非零权重）零训练手写权重 Transformer 推理引擎。</b>
+    <div class="mut" data-i18n="note2">每一次点击都在本页用纯 JS（IEEE-754 float64）跑完整的稀疏因果 Transformer 前向 + KV-cache 贪心解码，与 src/zerograd_omni/engine.py 数学上逐步一致；无 mock、无查表、无 CDN。</div>
+  </div>
+  <div class="toolbar">
+    <a href="index.html" data-i18n="back">← 返回评测报告 index.html</a>
+    <span class="mut">·</span>
+    <a href="https://github.com/march7th0/zerograd-omni" target="_blank" rel="noopener">GitHub: march7th0/zerograd-omni</a>
+    <span id="status">加载权重中…</span>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2 data-i18n="pa">Panel A · 12×12 可绘制像素画布（原生视觉回路）</h2>
+    <div class="mut" data-i18n="pa2">左键/触摸绘制，右键或「橡皮」擦除。像素值 0–255 直接作为 token 送入 [BOS, &lt;IMG_START&gt;, 144 像素, &lt;IMG_END&gt;]。</div>
+    <div class="gridA">
+      <div>
+        <canvas id="cv" width="300" height="300"></canvas>
+        <div class="row">
+          <button id="btnErase">橡皮 / Erase</button>
+          <button id="btnClear">清空 / Clear</button>
+        </div>
+        <div class="row">
+          <button data-shift="0,-1">←</button><button data-shift="0,1">→</button>
+          <button data-shift="-1,0">↑</button><button data-shift="1,0">↓</button>
+          <button id="btnNoise">噪声 / Noise</button>
+        </div>
+      </div>
+      <div>
+        <div class="presets" id="presets"></div>
+        <div class="row"><button class="primary" id="btnRunA">▶ 运行 Transformer / Run Transformer</button></div>
+        <div class="kv">
+          <b data-i18n="pred">预测标签</b><span class="big" id="oLabel">—</span>
+          <b data-i18n="raw">原始 &lt;ANS&gt; 输出</b><span class="mono" id="oRaw">—</span>
+          <b data-i18n="lat">推理延迟</b><span id="oMs">—</span>
+        </div>
+        <div class="mut" style="margin-top:10px" data-i18n="top5">Top-5 候选类别（&lt;ANS_START&gt; 后逐字节教师强制打分，真实对数概率归一化）</div>
+        <div class="bars" id="oBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="pb">Panel B · 协议沙盒（工具调用 / 算术 / 记忆 / 逻辑 / byte-LM）</h2>
+    <div class="mut" data-i18n="pb2">点击预设或输入自定义文本。REQ: 会真实执行 JS 工具，再把 &lt;TOOL_RES&gt;…&lt;/TOOL_RES&gt; 拼回上下文，跑第 2 轮 Transformer 生成。</div>
+    <div class="presets" id="proto"></div>
+    <div class="row">
+      <input type="text" id="inText" value="REQ:compute 123*456" spellcheck="false">
+      <button class="primary" id="btnRunB">运行 / Run</button>
+      <button id="btnByte">下一字节 Top-8 / Next-byte</button>
+    </div>
+    <div class="kv">
+      <b data-i18n="ans">最终 &lt;ANS&gt;</b><span class="big" id="oAns">—</span>
+      <b data-i18n="trace">完整轨迹</b><div class="log" id="oTrace"></div>
+      <b data-i18n="lat">推理延迟</b><span id="oMsB">—</span>
+    </div>
+    <div class="mut" style="margin-top:10px" data-i18n="byte">byte_lm：下一字节 Top-8 概率（真实 logits → softmax，仅前 256 个字节）</div>
+    <div class="bars" id="oBytes"></div>
+  </section>
+</main>
+<footer>
+  <span data-i18n="foot">本页权重来自 benchmark/export_web_weights.py 导出的 docs/omni_weights_sparse.json（仅 44,631 个非零项），引擎为 docs/omni_engine.js。</span>
+</footer>
+
+<script src="omni_engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.OmniEngine;
+  var W = null;
+  var CLASSES = ['0','1','2','3','4','5','6','7','8','9','circle','square','triangle','cross','diamond'];
+  var PRESETS = ['ADD:9999999999999999+1234=','SUB:10000000000000000-1=','REQ:compute 123*456','REQ:encode hello',
+    'REQ:fetch alpha','REQ:convert 5km->m','REQ:say hi','MEM:foo=42;bar=99;Q:foo?','DYCK:([()])=','DYCK:([)]=','BOOL:(1&0)|1=',
+    'The quick brown fox jumps over the lazy dog','def add(x, y):\n    return x + y'];
+  var I18N = {
+    zh: {title:'ZeroGrad-Omni 交互 Playground（浏览器内真实推理）',
+      note:'这不是聊天大模型，而是浏览器里真正逐层运行的 62.6M（44,631 非零权重）零训练手写权重 Transformer 推理引擎。',
+      note2:'每一次点击都在本页用纯 JS（IEEE-754 float64）跑完整的稀疏因果 Transformer 前向 + KV-cache 贪心解码，与 src/zerograd_omni/engine.py 数学上逐步一致；无 mock、无查表、无 CDN。',
+      back:'← 返回评测报告 index.html', pa:'Panel A · 12×12 可绘制像素画布（原生视觉回路）',
+      pa2:'左键/触摸绘制，右键或「橡皮」擦除。像素值 0–255 直接作为 token 送入 [BOS, <IMG_START>, 144 像素, <IMG_END>]。',
+      pred:'预测标签', raw:'原始 <ANS> 输出', lat:'推理延迟', top5:'Top-5 候选类别（<ANS_START> 后逐字节教师强制打分，真实对数概率归一化）',
+      pb:'Panel B · 协议沙盒（工具调用 / 算术 / 记忆 / 逻辑 / byte-LM）',
+      pb2:'点击预设或输入自定义文本。REQ: 会真实执行 JS 工具，再把 <TOOL_RES>…</TOOL_RES> 拼回上下文，跑第 2 轮 Transformer 生成。',
+      ans:'最终 <ANS>', trace:'完整轨迹', byte:'byte_lm：下一字节 Top-8 概率（真实 logits → softmax，仅前 256 个字节）',
+      foot:'本页权重来自 benchmark/export_web_weights.py 导出的 docs/omni_weights_sparse.json（仅 44,631 个非零项），引擎为 docs/omni_engine.js。',
+      run:'▶ 运行 Transformer / Run Transformer', loading:'加载权重中…', ready:'权重已就绪（真实推理）', fail:'权重加载失败：'},
+    en: {title:'ZeroGrad-Omni Interactive Playground (real in-browser inference)',
+      note:'This is NOT a chat LLM: it is a real 62.6M-parameter (44,631 non-zero) zero-training hand-written Transformer running layer by layer in your browser.',
+      note2:'Every click runs the full sparse causal Transformer forward + KV-cache greedy decode in pure JS (IEEE-754 float64), mathematically identical to src/zerograd_omni/engine.py. No mocks, no lookup tables, no CDN.',
+      back:'← Back to the report index.html', pa:'Panel A · 12×12 drawable pixel canvas (native vision circuit)',
+      pa2:'Draw with left mouse / touch, erase with right mouse or the Erase toggle. Pixel values 0-255 are fed as tokens: [BOS, <IMG_START>, 144 pixels, <IMG_END>].',
+      pred:'Predicted label', raw:'Raw <ANS> output', lat:'Latency', top5:'Top-5 candidate classes (teacher-forced per-byte log-prob after <ANS_START>, normalised)',
+      pb:'Panel B · Protocol sandbox (tool calling / arithmetic / memory / logic / byte-LM)',
+      pb2:'Click a preset or type your own. REQ: really executes the live JS tool, appends <TOOL_RES>…</TOOL_RES>, and runs a 2nd Transformer turn.',
+      ans:'Final <ANS>', trace:'Full trace', byte:'byte_lm: top-8 next-byte probabilities (real logits → softmax, first 256 bytes only)',
+      foot:'Weights come from docs/omni_weights_sparse.json (only 44,631 non-zero entries) exported by benchmark/export_web_weights.py; engine is docs/omni_engine.js.',
+      run:'▶ Run Transformer', loading:'Loading weights…', ready:'Weights ready (real inference)', fail:'Weight loading failed: '}
+  };
+  var lang = 'zh';
+  function t(k) { return I18N[lang][k]; }
+  function $(id) { return document.getElementById(id); }
+  function setStatus(msg, bad) { var s = $('status'); s.textContent = msg; s.style.color = bad ? 'var(--bad)' : 'var(--acc2)'; }
+
+  /* ---------- i18n / theme ---------- */
+  function applyLang() {
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) { nodes[i].textContent = t(nodes[i].getAttribute('data-i18n')); }
+    $('btnRunA').textContent = t('run');
+    $('btnLang').textContent = lang === 'zh' ? 'English' : '中文';
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  }
+  $('btnLang').onclick = function () { lang = lang === 'zh' ? 'en' : 'zh'; applyLang(); };
+  $('btnTheme').onclick = function () {
+    var el = document.documentElement;
+    el.setAttribute('data-theme', el.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  };
+
+  /* ---------- weights ---------- */
+  function loadWeights() {
+    return new Promise(function (resolve, reject) {
+      if (window.__OMNI_WEIGHTS__) { resolve(window.__OMNI_WEIGHTS__); return; }
+      var s = document.createElement('script');
+      s.src = 'omni_weights_sparse.js';
+      s.onload = function () { if (window.__OMNI_WEIGHTS__) { resolve(window.__OMNI_WEIGHTS__); } else { fetchJson(); } };
+      s.onerror = fetchJson;
+      document.head.appendChild(s);
+      function fetchJson() {
+        if (location.protocol === 'file:') {
+          reject(new Error('file:// 无法 fetch，请改用 <script> 包装的 omni_weights_sparse.js（或用本地 http 服务器打开）'));
+          return;
+        }
+        fetch('omni_weights_sparse.json').then(function (r) { return r.json(); }).then(resolve, reject);
+      }
+    });
+  }
+
+  /* ---------- token rendering ---------- */
+  var SPECIAL = {};
+  SPECIAL[E.BOS] = '<BOS>'; SPECIAL[E.EOS] = '<EOS>'; SPECIAL[E.IMG_START] = '<IMG_START>'; SPECIAL[E.IMG_END] = '<IMG_END>';
+  SPECIAL[E.TOOL_CALL] = '<TOOL_CALL>'; SPECIAL[E.TOOL_CALL_END] = '</TOOL_CALL>'; SPECIAL[E.TOOL_RES] = '<TOOL_RES>';
+  SPECIAL[E.TOOL_RES_END] = '</TOOL_RES>'; SPECIAL[E.ANS_START] = '<ANS_START>'; SPECIAL[E.ANS_END] = '<ANS_END>';
+  function renderTokens(tokens) {
+    var parts = [];
+    for (var i = 0; i < tokens.length; i++) {
+      var tk = tokens[i];
+      if (SPECIAL[tk]) { parts.push(SPECIAL[tk]); }
+      else if (tk >= 32 && tk < 127) { parts.push(String.fromCharCode(tk)); }
+      else { parts.push('<0x' + (tk < 16 ? '0' : '') + tk.toString(16) + '>'); }
+    }
+    return parts.join('');
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined) { e.textContent = text; } return e; }
+  function bars(host, rows) {
+    host.textContent = '';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], row = el('div', 'bar');
+      row.appendChild(el('span', '', r.label));
+      var track = el('div', 'track'), fill = el('div', 'fill');
+      fill.style.width = Math.max(1, Math.round(r.p * 1000) / 10) + '%';
+      track.appendChild(fill); row.appendChild(track);
+      row.appendChild(el('span', 'mut', (r.p * 100).toFixed(2) + '%'));
+      host.appendChild(row);
+    }
+  }
+
+  /* ---------- Panel A: canvas ---------- */
+  var grid = new Float64Array(144), erase = false, drawing = false;
+  var cv = $('cv'), ctx = cv.getContext('2d');
+  function paint() {
+    for (var r = 0; r < 12; r++) {
+      for (var c = 0; c < 12; c++) {
+        var v = Math.round(grid[r * 12 + c] * 255);
+        ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+        ctx.fillRect(c * 25, r * 25, 25, 25);
+      }
+    }
+    ctx.strokeStyle = 'rgba(120,150,190,.28)'; ctx.lineWidth = 1;
+    for (var i = 1; i < 12; i++) {
+      ctx.beginPath(); ctx.moveTo(i * 25 + .5, 0); ctx.lineTo(i * 25 + .5, 300); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i * 25 + .5); ctx.lineTo(300, i * 25 + .5); ctx.stroke();
+    }
+  }
+  function cellFromEvent(ev) {
+    var b = cv.getBoundingClientRect();
+    var x = Math.floor((ev.clientX - b.left) / b.width * 12), y = Math.floor((ev.clientY - b.top) / b.height * 12);
+    if (x < 0 || y < 0 || x > 11 || y > 11) { return -1; }
+    return y * 12 + x;
+  }
+  function drawAt(ev) {
+    var i = cellFromEvent(ev);
+    if (i < 0) { return; }
+    var useErase = erase || ev.buttons === 2 || ev.button === 2;
+    grid[i] = useErase ? 0 : 1;
+    paint();
+  }
+  cv.addEventListener('pointerdown', function (ev) { drawing = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} drawAt(ev); ev.preventDefault(); });
+  cv.addEventListener('pointermove', function (ev) { if (drawing) { drawAt(ev); } });
+  cv.addEventListener('pointerup', function () { drawing = false; });
+  cv.addEventListener('pointercancel', function () { drawing = false; });
+  cv.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  $('btnErase').onclick = function () { erase = !erase; this.className = erase ? 'on' : ''; };
+  $('btnClear').onclick = function () { grid.fill(0); paint(); };
+  $('btnNoise').onclick = function () {
+    var n = 1 + Math.floor(Math.random() * 2);
+    for (var k = 0; k < n; k++) { var i = Math.floor(Math.random() * 144); grid[i] = grid[i] < 0.5 ? 1 : 0; }
+    paint(); runVision();
+  };
+  var shiftBtns = document.querySelectorAll('[data-shift]');
+  for (var s = 0; s < shiftBtns.length; s++) {
+    shiftBtns[s].onclick = function () {
+      var p = this.getAttribute('data-shift').split(','), dr = parseInt(p[0], 10), dc = parseInt(p[1], 10);
+      var out = new Float64Array(144);
+      for (var r = 0; r < 12; r++) {
+        for (var c = 0; c < 12; c++) {
+          var sr = r - dr, sc = c - dc;
+          if (sr >= 0 && sr < 12 && sc >= 0 && sc < 12) { out[r * 12 + c] = grid[sr * 12 + sc]; }
+        }
+      }
+      grid = out; paint(); runVision();
+    };
+  }
+
+  /* analytical SDF glyph renderer (same maths as evals.canonical_glyph_matrix) */
+  function segDist(px, py, x1, y1, x2, y2) {
+    var dx = x2 - x1, dy = y2 - y1, den = dx * dx + dy * dy;
+    if (den === 0) { return Math.hypot(px - x1, py - y1); }
+    var tt = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / den));
+    return Math.hypot(px - (x1 + tt * dx), py - (y1 + tt * dy));
+  }
+  function arcDist(px, py, cx, cy, rx, ry) {
+    var best = 99, steps = 32;
+    for (var i = 0; i < steps; i++) {
+      var a0 = 2 * Math.PI * i / steps, a1 = 2 * Math.PI * (i + 1) / steps;
+      best = Math.min(best, segDist(px, py, cx + rx * Math.cos(a0), cy + ry * Math.sin(a0), cx + rx * Math.cos(a1), cy + ry * Math.sin(a1)));
+    }
+    return best;
+  }
+  function sdf(label, x, y) {
+    var d = 99, S = function (a, b, c, e) { return segDist(x, y, a, b, c, e); };
+    if (label === '0') { d = arcDist(x, y, 5.5, 5.5, 2.8, 4.0); }
+    else if (label === '1') { d = Math.min(S(6, 1.5, 6, 9.5), S(4.2, 3, 6, 1.5)); }
+    else if (label === '2') { d = Math.min(S(3, 2.2, 8, 2.2), S(8, 2.2, 8, 5.3), S(8, 5.3, 3, 9.2), S(3, 9.2, 8.3, 9.2)); }
+    else if (label === '3') { d = Math.min(S(3, 1.8, 8, 1.8), S(8, 1.8, 8, 9.2), S(4.2, 5.5, 8, 5.5), S(3, 9.2, 8, 9.2)); }
+    else if (label === '4') { d = Math.min(S(3, 1.8, 3, 5.8), S(3, 5.8, 8.5, 5.8), S(7.2, 1.8, 7.2, 9.4)); }
+    else if (label === '5') { d = Math.min(S(3, 1.8, 8.2, 1.8), S(3, 1.8, 3, 5.3), S(3, 5.3, 8, 5.3), S(8, 5.3, 8, 9.2), S(3, 9.2, 8, 9.2)); }
+    else if (label === '6') { d = Math.min(S(3, 1.8, 3, 9.2), S(3, 1.8, 7.8, 1.8), S(3, 5.4, 8, 5.4), S(8, 5.4, 8, 9.2), S(3, 9.2, 8, 9.2)); }
+    else if (label === '7') { d = Math.min(S(2.5, 1.8, 8.5, 1.8), S(8.5, 1.8, 4.3, 9.4)); }
+    else if (label === '8') { d = Math.min(S(3, 1.8, 8, 1.8), S(3, 5.5, 8, 5.5), S(3, 9.2, 8, 9.2), S(3, 1.8, 3, 9.2), S(8, 1.8, 8, 9.2)); }
+    else if (label === '9') { d = Math.min(S(3, 1.8, 8, 1.8), S(3, 1.8, 3, 5.5), S(3, 5.5, 8, 5.5), S(8, 1.8, 8, 9.2), S(3.5, 9.2, 8, 9.2)); }
+    else if (label === 'circle') { d = Math.abs(Math.hypot(x - 5.5, y - 5.5) - 3.7); }
+    else if (label === 'square') { d = Math.min(S(2, 2, 9, 2), S(9, 2, 9, 9), S(9, 9, 2, 9), S(2, 9, 2, 2)); }
+    else if (label === 'triangle') { d = Math.min(S(5.5, 1.6, 9.4, 9), S(9.4, 9, 1.6, 9), S(1.6, 9, 5.5, 1.6)); }
+    else if (label === 'cross') { d = Math.min(S(5.5, 1.5, 5.5, 9.5), S(1.5, 5.5, 9.5, 5.5)); }
+    else if (label === 'diamond') { d = Math.min(S(5.5, 1.3, 9.7, 5.5), S(9.7, 5.5, 5.5, 9.7), S(5.5, 9.7, 1.3, 5.5), S(1.3, 5.5, 5.5, 1.3)); }
+    return d;
+  }
+  function renderGlyph(label) {
+    var out = new Float64Array(144), sc = 11 / 11;
+    for (var r = 0; r < 12; r++) {
+      for (var c = 0; c < 12; c++) {
+        out[r * 12 + c] = Math.max(0, Math.min(1, 1.35 - sdf(label, c / sc, r / sc)));
+      }
+    }
+    return out;
+  }
+
+  function runVision() {
+    if (!W) { return; }
+    var px = [];
+    for (var i = 0; i < 144; i++) { px.push(Math.round(grid[i] * 255)); }
+    var prompt = [E.BOS, E.IMG_START].concat(px, [E.IMG_END]);
+    var t0 = performance.now();
+    var out = E.generate(W, prompt, 16, [E.EOS, E.ANS_END]);
+    var ms = performance.now() - t0;
+    $('oLabel').textContent = E.extractAnswer(out) || '(空 / empty)';
+    $('oRaw').textContent = renderTokens(out);
+    $('oMs').textContent = ms.toFixed(1) + ' ms';
+    var t1 = performance.now();
+    var scores = E.scoreCandidates(W, prompt, CLASSES.map(function (c) { return E.encodeBytes(c); }));
+    var mx = -Infinity, k;
+    for (k = 0; k < scores.length; k++) { mx = Math.max(mx, scores[k]); }
+    var probs = [], sum = 0;
+    for (k = 0; k < scores.length; k++) { var p = Math.exp(scores[k] - mx); probs.push(p); sum += p; }
+    var rows = [];
+    for (k = 0; k < CLASSES.length; k++) { rows.push({ label: CLASSES[k], p: probs[k] / sum }); }
+    rows.sort(function (a, b) { return b.p - a.p; });
+    bars($('oBars'), rows.slice(0, 5));
+    $('oMs').textContent = ms.toFixed(1) + ' ms（+候选打分 ' + (performance.now() - t1).toFixed(1) + ' ms）';
+  }
+  var ph = $('presets');
+  CLASSES.forEach(function (label) {
+    var b = el('button', '', label);
+    b.onclick = function () { grid = renderGlyph(label); paint(); runVision(); };
+    ph.appendChild(b);
+  });
+  $('btnRunA').onclick = runVision;
+
+  /* ---------- Panel B: protocol sandbox ---------- */
+  var pr = $('proto');
+  PRESETS.forEach(function (p) {
+    var b = el('button', '', p.length > 26 ? p.slice(0, 26) + '…' : p);
+    b.onclick = function () { $('inText').value = p; runProtocol(); };
+    pr.appendChild(b);
+  });
+  function addLine(host, tag, text) {
+    var row = el('div', 'mono');
+    row.appendChild(el('span', 'pill', tag));
+    row.appendChild(document.createTextNode(' ' + text));
+    host.appendChild(row);
+  }
+  function runProtocol() {
+    if (!W) { return; }
+    var text = $('inText').value;
+    var host = $('oTrace');
+    host.textContent = '';
+    var ids = [E.BOS].concat(E.encodeBytes(text));
+    var t0 = performance.now();
+    var out = E.generate(W, ids, 64, [E.EOS, E.TOOL_CALL_END, E.ANS_END]);
+    addLine(host, 'prompt', text);
+    addLine(host, 'turn1', renderTokens(out));
+    if (out.indexOf(E.TOOL_CALL) >= 0) {
+      var obj = null;
+      try { obj = JSON.parse(E.decodeTokens(out).trim()); } catch (e) { obj = null; }
+      var tool = obj && obj.tool ? String(obj.tool) : '';
+      var arg = obj && obj.arg !== undefined ? String(obj.arg) : '';
+      var res = E.executeTool(tool, arg);
+      addLine(host, 'tool', tool + '(' + arg + ') → ' + res);
+      var prompt2 = ids.concat(out, [E.TOOL_RES], E.encodeBytes(res), [E.TOOL_RES_END]);
+      out = E.generate(W, prompt2, 32, [E.EOS, E.ANS_END]);
+      addLine(host, 'turn2', renderTokens(out));
+    }
+    $('oMsB').textContent = (performance.now() - t0).toFixed(1) + ' ms';
+    $('oAns').textContent = E.extractAnswer(out) || '(空 / empty)';
+    runBytes();
+  }
+  function runBytes() {
+    if (!W) { return; }
+    var text = $('inText').value;
+    var ids = [E.BOS].concat(E.encodeBytes(text));
+    var rows = E.forward(W, ids);
+    var last = rows[rows.length - 1];
+    var probs = E.softmax(last.slice(0, 256));
+    var idx = E.topK(probs, 8, 256), out = [];
+    for (var i = 0; i < idx.length; i++) {
+      var b = idx[i];
+      out.push({ label: (b >= 32 && b < 127) ? "'" + String.fromCharCode(b) + "'" : '0x' + b.toString(16), p: probs[b] });
+    }
+    bars($('oBytes'), out);
+  }
+  $('btnRunB').onclick = runProtocol;
+  $('btnByte').onclick = runBytes;
+
+  /* ---------- boot ---------- */
+  applyLang();
+  paint();
+  grid = renderGlyph('7');
+  paint();
+  setStatus(t('loading'));
+  loadWeights().then(function (w) {
+    W = w;
+    E.prepare(W);
+    $('pillW').textContent = w.total_params.toLocaleString() + ' params · ' + w.nonzero_params.toLocaleString() + ' non-zero';
+    setStatus(t('ready'));
+    runVision();
+    runProtocol();
+  }).catch(function (err) {
+    setStatus(t('fail') + (err && err.message ? err.message : String(err)), true);
+  });
+})();
+</script>
+</body>
+</html>
