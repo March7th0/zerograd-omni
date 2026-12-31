@@ -10,6 +10,58 @@
 
 ---
 
+## 30 秒看懂：它是什么、不是什么、有什么用
+
+### 它是什么 vs 不是什么
+
+- **它是什么**：一个受 Vals AI *Loch Ericht* 启发、完全用解析几何与数字电路**手写权重**编译而成的纯 NumPy 字节级 Decoder-Only Transformer（`62.6M` 总参数 / `44,631` 非零权重 / 零训练），以及一套带严格反训练 AST 审计门的 **96 局 LLM 零训练电路综合基准**。
+- **它不是什么**：它**不是**像 Qwen / Llama 那样在海量互联网语料上通过梯度下降训练出来的通用对话小模型，**不能**用于自由聊天、写作或开放世界知识问答。如果输入未带协议前缀的自然语言，它不会报错，只会落入 `byte_lm` 子空间按 ASCII 规律和上下文重复片段做字符级续写。
+
+### 怎么调用（可直接运行的 Python 示例）
+
+通过固定协议前缀调用同一个 `OmniWeights` 权重包（纯 NumPy 前向推理与自回归解码，零 PyTorch）：
+
+```python
+from zerograd_omni.compiler import build_compiler_weights
+from zerograd_omni.engine import (
+    ANS_END, ANS_START, BOS, EOS, TOOL_CALL, TOOL_CALL_END,
+    decode_tokens, encode_bytes, generate,
+)
+
+w, _ = build_compiler_weights()
+prompts = [
+    "ADD:9999999999999999+1234=",
+    "REQ:compute 123*456",
+    "MEM:foo=42;bar=99;Q:foo?",
+    "DYCK:([()])=",
+    "BOOL:(1&0)|1=",
+]
+for p in prompts:
+    out = generate(w, [BOS, *encode_bytes(p)], max_new_tokens=64, stop_tokens=(EOS, TOOL_CALL_END, ANS_END))
+    tag = "<TOOL_CALL> " if TOOL_CALL in out else ""
+    body = out[out.index(ANS_START) + 1 :] if ANS_START in out else out
+    print(f"{p}  ->  {tag}{decode_tokens([t for t in body if t < 256])}")
+```
+
+实测输出：
+
+```text
+ADD:9999999999999999+1234=  ->  10000000000001233
+REQ:compute 123*456  ->  <TOOL_CALL> {"tool":"calc","arg":"123*456"}
+MEM:foo=42;bar=99;Q:foo?  ->  42
+DYCK:([()])=  ->  1
+BOOL:(1&0)|1=  ->  1
+```
+
+### 工程与研究意义（为什么值得做）
+
+1. **机制可解释性与“可编程权重”实证**：证明在没有位置编码、没有 LayerNorm、不做任何反向传播的前提下，靠正交子空间与权重内前缀路由，也能把视觉识别、工具调用、32 位精确算术、上下文记忆、语法栈与字节预测 6 类异构算法无干扰地编译进同一个稀疏 Transformer。
+2. **抗污染、高区分度的大模型深度推理试金石**：常规写代码基准容易饱和或受训练数据污染；而让 LLM 徒手构造 Transformer 权重矩阵并由 AST 审计门严禁一切拟合/求解器，几乎无法靠背题蒙混过关——96 局实测直接拉开 `M4-high (70.8%) >> M4-low (45.8%) >> M3.1-Flash (29.2%)` 的断层差距，并当场捕获了 `M3.1-Flash` 尝试调用 `.solve` 的捷径行为。
+3. **无框架纯 NumPy 稀疏推理与精确 KV-cache 实践**：展示 `99.9%+` 稀疏权重在纯 CPU 下的编译期索引计划与增量解码（在逐 Token 数学等价前提下，将全量 held-out 评估从小时级压缩至约 `42` 秒）。
+4. **“确定性电路”与“统计学习”的清晰边界对照**：直观呈现哪些确定性计算/协议任务可以被精确写进权重（0 幻觉、可逐层验证），而开放语义理解与世界知识仍离不开大规模统计训练。
+
+---
+
 ## 一、统一权重模型（Team A `OmniWeights`）核心指标
 
 与 Loch Ericht 相同的 **100M 参数上限（含零）** 约束下，通过正交子空间分块对角合并与 4 字符协议前缀路由，将 6 个独立电路编译为单一权重包：
