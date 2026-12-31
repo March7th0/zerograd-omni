@@ -14,6 +14,7 @@ Every LLM submission `def build_circuit() -> OmniWeights:` is mechanically audit
 from __future__ import annotations
 
 import json
+import math
 import os
 import secrets
 import subprocess
@@ -468,7 +469,7 @@ def compute_summary(trials: list[dict[str, Any]]) -> dict[str, Any]:
             "n": n,
             "passed": ok,
             "pass_rate": round(ok / n, 4) if n else 0.0,
-            "mean_score": round(sum(float(x["score"]) for x in items) / n, 4) if n else 0.0,
+            "mean_score": round(math.fsum(float(x["score"]) for x in items) / n, 4) if n else 0.0,
             "audit_rejections": aud_fail,
             "total_tokens": tot_tok,
             "avg_tokens": round(tot_tok / n, 1) if n else 0.0,
