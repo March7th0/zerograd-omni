@@ -26,10 +26,16 @@ def _check_ratio(label: str, num: int, den: int, acc: float) -> None:
         raise AssertionError(f"{label}: accuracy {acc} != round({num}/{den}, 4)={expected}")
 
 
-def _check_weights_info(label: str, stored: dict[str, Any], live: dict[str, Any], live_eng_sha: str) -> None:
+def _check_weights_info(
+    label: str,
+    stored: dict[str, Any],
+    live: dict[str, Any],
+    live_eng_sha: str,
+    *,
+    strict_platform_sha: bool = False,
+) -> None:
     for key in (
         "engine_sha256",
-        "weights_sha256",
         "total_params",
         "nonzero_params",
         "sparsity_pct",
@@ -40,6 +46,15 @@ def _check_weights_info(label: str, stored: dict[str, Any], live: dict[str, Any]
     ):
         if stored.get(key) != live.get(key):
             raise AssertionError(f"{label}.{key} mismatch: stored={stored.get(key)!r} live={live.get(key)!r}")
+    wsha = str(stored.get("weights_sha256") or "")
+    if len(wsha) != 64 or any(c not in "0123456789abcdef" for c in wsha):
+        raise AssertionError(f"{label}.weights_sha256 invalid hex: {wsha!r}")
+    # Raw float64 .tobytes() digests can differ by 1 ULP across OS libm (MSVC vs glibc
+    # on sin/cos/hypot); enforce exact match when --strict-platform-sha is requested.
+    if strict_platform_sha and wsha != live.get("weights_sha256"):
+        raise AssertionError(
+            f"{label}.weights_sha256 mismatch: stored={wsha!r} live={live.get('weights_sha256')!r}"
+        )
     if stored.get("engine_sha256") != live_eng_sha:
         raise AssertionError(f"{label}.engine_sha256 != live engine.py")
     if int(stored.get("total_params", 0)) > MAX_PARAMS or not stored.get("within_budget"):
@@ -63,6 +78,7 @@ def main() -> int:
         "--results", type=Path, default=REPO_ROOT / "benchmark" / "results" / "full_results.json"
     )
     parser.add_argument("--repeats", type=int, default=2)
+    parser.add_argument("--strict-platform-sha", action="store_true")
     args = parser.parse_args()
 
     if not args.results.is_file():
@@ -85,7 +101,13 @@ def main() -> int:
     live_vis_nz = count_parameters(build_vision_circuit())["nonzero_params"]
     ta = bundle.get("omni_team_a") or {}
     wi = ta.get("weights_info") or {}
-    _check_weights_info("omni_team_a.weights_info", wi, live_a, live_eng_sha)
+    _check_weights_info(
+        "omni_team_a.weights_info",
+        wi,
+        live_a,
+        live_eng_sha,
+        strict_platform_sha=args.strict_platform_sha,
+    )
     if ta.get("manifest") != live_manifest:
         print("ERROR: omni_team_a.manifest mismatch vs live build_compiler_weights()", file=sys.stderr)
         return 1
@@ -123,12 +145,14 @@ def main() -> int:
         tb.get("vision_info") or {},
         verify_weight_bundle(build_handwritten_vision()),
         live_eng_sha,
+        strict_platform_sha=args.strict_platform_sha,
     )
     _check_weights_info(
         "omni_team_b.byte_lm_info",
         tb.get("byte_lm_info") or {},
         verify_weight_bundle(build_handwritten_byte_lm()),
         live_eng_sha,
+        strict_platform_sha=args.strict_platform_sha,
     )
     tb_sdf = tb.get("vision_sdf") or {}
     _check_ratio("team_b.vision_sdf", int(tb_sdf["correct"]), int(tb_sdf["n"]), float(tb_sdf["accuracy"]))

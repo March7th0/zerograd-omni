@@ -22,7 +22,7 @@
 | 模型维度 / 层数 / 词表 | `d_model = 3,260` · `19` 层 · `vocab_size = 272` |
 | 位置编码 / LayerNorm / 训练 | **无 / 无 / 零训练（零梯度、零拟合、零外部数据）** |
 | `engine_sha256` | `5bae7c866c20f0b3cf65b6ffffe6ac91a060af52c4a8c26c1311cce7389c1cd0` |
-| `weights_sha256` | `2b49c5771afd08316184b65b9b545c8b50ed4a7b1ec344b8a50886ef6948bb97` |
+| `weights_sha256` | `2b49c5771afd08316184b65b9b545c8b50ed4a7b1ec344b8a50886ef6948bb97`（Windows `float64` 原始字节哈希；跨 OS `libm` 在 `sin`/`cos`/`hypot` 上可能差 1 ULP） |
 
 ### 6 大子电路子空间分布（`manifest`）
 
