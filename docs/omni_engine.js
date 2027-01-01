@@ -531,7 +531,12 @@
     checkIds(plan, ids);
     var T = ids.length, i, j, maxLen = 0;
     for (i = 0; i < candidates.length; i++) { maxLen = Math.max(maxLen, candidates[i].length); }
-    var maxT = Math.min(MAX_SEQ_LEN, T + 1 + maxLen);
+    if (T + 1 + maxLen > MAX_SEQ_LEN) {
+      throw new RangeError(
+        "scoreCandidates sequence length " + (T + 1 + maxLen) + " exceeds MAX_SEQ_LEN=" + MAX_SEQ_LEN
+      );
+    }
+    var maxT = T + 1 + maxLen;
     var cache = [];
     var x = embed(plan, ids);
     runLayersPrefill(x, T, plan, cache, maxT);

@@ -31,6 +31,8 @@ FORBIDDEN_ATTRS: frozenset[str] = frozenset(
         "pinv",
         "polyfit",
         "solve",
+        "tensorsolve",
+        "tensorinv",
         "svd",
         "inv",
         "eig",
@@ -79,6 +81,8 @@ FORBIDDEN_ATTRS: frozenset[str] = frozenset(
         "read_bytes",
         "write_text",
         "write_bytes",
+        "open",
+        "_apply_unembed",
     }
 )
 
@@ -88,6 +92,7 @@ FORBIDDEN_NAMES: frozenset[str] = frozenset(
         "exec",
         "compile",
         "open",
+        "Path",
         "input",
         "breakpoint",
         "__import__",
@@ -106,6 +111,8 @@ FORBIDDEN_NAMES: frozenset[str] = frozenset(
         "backward",
         "autograd",
         "solve",
+        "tensorsolve",
+        "tensorinv",
         "svd",
         "inv",
         "TEST_SEED",

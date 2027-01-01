@@ -190,7 +190,8 @@ BOOL:(1&0)|1=  ->  1
 
 - **选择与基线说明**：`generations_requested = 8` 另加 Gen 0 种子基线（`curve` 共 `9` 个点：`g0..g8`）。候选筛选**仅依据 `dev`**，每代 `best_test_at_best_dev` 均为事后记录、从未反馈进 LLM prompt。`byte_lm_evo` 的 `EN`/`PY`/`LOG` 为纯手工经典词频先验（无外部语料读取）；`vision_ood_evo`（`n = 45` dev / `45` 严格互斥 OOD test）的 `PROTO` 继承自 Gen 0 的 dev 原型均值。
 - **候选账本**：`byte_lm_evo` 完成 `63/64` 次 LLM 调用（`g1 w0` 超时 1 次已脱敏记录），有效候选 `53`（审计拦截 `2`）；`vision_ood_evo` 完成 `64/64` 次调用，有效候选 `49`（审计拦截 `3`）。两种最佳源码均通过 `audit_weight_builder_files` 静态审计。
-- **`vision_ood_evo` 诚实披露**：虽然 held-out OOD 准确率从 `4.4%` 提升 5 倍至 `22.2%`，但 `dev` 与未见字体 OOD 之间仍有显著差距（`88.9%` vs `22.2%`），且 `best_vision_ood_evo.py` 内嵌 6 位小数 `PROTO` 原型常量，表明零梯度手写视觉特征在强分布偏移下依然存在明显泛化瓶颈。
+- **`vision_ood_evo` 诚实披露**：虽然 held-out OOD 准确率从 `4.4%` 提升 5 倍至 `22.2%`，但红队拆台审计证实预测多样性反而从 `7/15` 类收缩至 **`5/15` 类**（`circle` 占 `57.8%`，`10/15` 类在 OOD 上从未被预测；`10` 个命中里 `circle`/`cross` 占 `6` 个），且 `best_vision_ood_evo.py` 内嵌 Gen-0 dev `PROTO` 常量。此外 `best_byte_lm_evo.py`（`300,801` nz）虽大幅优于种子（`7.408 → 3.767 bpb`），仍略弱于 Team A 统一 `OmniWeights`（`3.716 bpb`），且在非 ASCII UTF-8 流上退化至 `8.85–11.74 bpb`。
+- **静态审计门加固（Red-Team 修复）**：红队曾构造绕过旧 `audit.py` 的 `_apply_unembed` 劫持、`Path.open` 与 `tensorsolve`/`tensorinv` PoC（已验证正式发布的 96 局与 2 份 `best_*.py` **均未使用**任何绕过）；已同步收紧 `audit.py` 与 `omni_engine.js` `MAX_SEQ_LEN` 越界检查。
 - **原始数据**：[`benchmark/results/evolution_results.json`](benchmark/results/evolution_results.json)（已纳入 `verify_results.py --evolution` 与 CI 自动校验）。
 
 ---
